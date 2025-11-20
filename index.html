@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>進階版購物車示範網站</title>
+<style>
+body { font-family:'Noto Sans',sans-serif; background:#f7f7f7; padding:20px; }
+h2 { color:#333; }
+.selects { margin-bottom:15px; }
+.product { display:flex; justify-content:space-between; padding:12px; background:white; margin-bottom:8px; border-radius:10px; box-shadow:0 2px 4px rgba(0,0,0,0.05); }
+.product input[type=checkbox]{ margin-right:10px; }
+button{ padding:12px 24px; background:#4CAF50; color:white; border:none; border-radius:6px; cursor:pointer; font-size:16px; }
+button:hover{ background:#45a049; }
+#cart-text { width:100%; height:150px; margin-top:10px; border-radius:8px; padding:10px; font-size:14px; }
+</style>
+</head>
+<body>
+
+<h2>進階版商品選購</h2>
+
+<div class="selects">
+  <label>品牌：
+    <select id="brand-filter">
+      <option value="all">全部</option>
+      <option value="Bellot">Bellot</option>
+      <option value="XYZ">XYZ</option>
+    </select>
+  </label>
+
+  <label style="margin-left:15px;">分類：
+    <select id="category-filter">
+      <option value="all">全部</option>
+      <option value="上衣">上衣</option>
+      <option value="褲子">褲子</option>
+      <option value="帽子">帽子</option>
+    </select>
+  </label>
+</div>
+
+<div id="product-list"></div>
+
+<p>總金額：<span id="total">0</span> 元</p>
+
+<button id="generate-cart">生成購物清單文字</button>
+<textarea id="cart-text" readonly placeholder="購物清單文字會出現在這裡，可以直接複製貼到 LINE"></textarea>
+
+<script>
+// 商品資料
+const products = [
+  {name:"上衣 Bellot 秋冬厚棉長袖", price:290, brand:"Bellot", category:"上衣"},
+  {name:"褲子 Bellot 秋冬牛仔褲", price:350, brand:"Bellot", category:"褲子"},
+  {name:"帽子 Bellot 棉質帽", price:150, brand:"Bellot", category:"帽子"},
+  {name:"上衣 XYZ 夏季短袖", price:220, brand:"XYZ", category:"上衣"},
+  {name:"褲子 XYZ 薄款長褲", price:280, brand:"XYZ", category:"褲子"}
+];
+
+const productListEl = document.getElementById('product-list');
+const totalEl = document.getElementById('total');
+const cartTextEl = document.getElementById('cart-text');
+const brandFilter = document.getElementById('brand-filter');
+const categoryFilter = document.getElementById('category-filter');
+
+// 渲染商品
+function renderProducts() {
+  productListEl.innerHTML = '';
+  const brandVal = brandFilter.value;
+  const categoryVal = categoryFilter.value;
+  products.forEach((p, index) => {
+    if((brandVal === 'all' || p.brand === brandVal) &&
+       (categoryVal === 'all' || p.category === categoryVal)) {
+      const div = document.createElement('div');
+      div.className = 'product';
+      div.innerHTML = `<label><input type="checkbox" data-index="${index}"> ${p.name} - ${p.price} 元</label>`;
+      productListEl.appendChild(div);
+    }
+  });
+  attachCheckboxListeners();
+}
+
+// 勾選商品計算總金額
+function attachCheckboxListeners(){
+  const checkboxes = productListEl.querySelectorAll('input[type=checkbox]');
+  checkboxes.forEach(cb => {
+    cb.addEventListener('change', () => {
+      let total = 0;
+      checkboxes.forEach(box => { if(box.checked) total += products[box.dataset.index].price; });
+      totalEl.textContent = total;
+    });
+  });
+}
+
+// 篩選事件
+brandFilter.addEventListener('change', renderProducts);
+categoryFilter.addEventListener('change', renderProducts);
+
+// 生成購物清單文字
+document.getElementById('generate-cart').addEventListener('click', () => {
+  const checkboxes = productListEl.querySelectorAll('input[type=checkbox]');
+  let lines = [];
+  let total = 0;
+  checkboxes.forEach(box => {
+    if(box.checked){
+      const p = products[box.dataset.index];
+      lines.push(`${p.name} - ${p.price} 元`);
+      total += p.price;
+    }
+  });
+  if(lines.length === 0){ cartTextEl.value = "請先勾選商品"; return; }
+  lines.push(`總金額：${total} 元`);
+  cartTextEl.value = lines.join("\n");
+  cartTextEl.select();
+  document.execCommand('copy');
+  alert("購物清單已複製！可以直接貼到 LINE 發送");
+});
+
+renderProducts();
+</script>
+
+</body>
+</html>
